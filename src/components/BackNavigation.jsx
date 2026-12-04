@@ -17,7 +17,7 @@ function readRouteHistory() {
   }
 }
 
-export default function BackNavigation() {
+export default function BackNavigation({ hidden = false }) {
   const location = useLocation();
   const navigate = useNavigate();
   const historyIndex = window.history.state?.idx;
@@ -50,7 +50,7 @@ export default function BackNavigation() {
     }
   }
 
-  if (!canGoBack) {
+  if (hidden || !canGoBack) {
     return null;
   }
 

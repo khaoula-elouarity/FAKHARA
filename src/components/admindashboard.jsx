@@ -30,6 +30,7 @@ import { useLanguage } from "../context/Languagecontext.jsx";
 import { localizedContent } from "../utils/localizedContent.js";
 import { useStore } from "../context/StoreContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
+import { useRouteState } from "../hooks/useRouteState.js";
 import {
   adminLogout,
   adminMe,
@@ -679,9 +680,18 @@ export default function AdminDashboard() {
   const [messages, setMessages] = useState([]);
   const [customers, setCustomers] = useState([]);
 
-  const [orderStatusFilter, setOrderStatusFilter] = useState("all");
-  const [orderSearch, setOrderSearch] = useState("");
-  const [stockFilter, setStockFilter] = useState("all");
+  const [orderStatusFilter, setOrderStatusFilter] = useRouteState(
+    "admin-order-status",
+    "all"
+  );
+  const [orderSearch, setOrderSearch] = useRouteState(
+    "admin-order-search",
+    ""
+  );
+  const [stockFilter, setStockFilter] = useRouteState(
+    "admin-stock-filter",
+    "all"
+  );
 
   const [productForm, setProductForm] = useState(null);
   const [categoryForm, setCategoryForm] = useState(null);

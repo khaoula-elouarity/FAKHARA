@@ -9,6 +9,7 @@ import { useLanguage } from "../context/Languagecontext.jsx";
 import { useStore } from "../context/StoreContext.jsx";
 import { localizedContent } from "../utils/localizedContent.js";
 import { searchProducts } from "../services/api.js";
+import { useRouteState } from "../hooks/useRouteState.js";
 import ProductRating from "./ProductRating.jsx";
 import "./ProductSearch.css";
 
@@ -91,12 +92,15 @@ export default function ProductSearch() {
   const { products, categories } = useStore();
   const t = content[language] || content.en;
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useRouteState("product-search-query", "");
   const deferredSearch = useDeferredValue(search);
-  const [category, setCategory] = useState("all");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [sort, setSort] = useState("default");
+  const [category, setCategory] = useRouteState(
+    "product-search-category",
+    "all"
+  );
+  const [minPrice, setMinPrice] = useRouteState("product-search-min", "");
+  const [maxPrice, setMaxPrice] = useRouteState("product-search-max", "");
+  const [sort, setSort] = useRouteState("product-search-sort", "default");
   const [searchResults, setSearchResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);

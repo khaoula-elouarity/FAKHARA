@@ -101,7 +101,7 @@ export default function App() {
 
       <Header />
 
-      {!isCollectionsRoute && <BackNavigation />}
+      <BackNavigation hidden={isCollectionsRoute} />
 
       <ScrollToTop />
 
