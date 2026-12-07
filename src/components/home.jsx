@@ -105,7 +105,9 @@ export default function Home() {
           localizedContent(product?.name, language) ||
           localizedContent(item.title, language) ||
           item.id,
-        description: localizedContent(product?.description, language),
+        description:
+          localizedContent(product?.description, language) ||
+          localizedContent(item.description, language),
         image: product?.image || item.image,
         price: Number(product?.price) || 0,
         button: featuredButtonText,

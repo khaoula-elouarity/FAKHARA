@@ -13,6 +13,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Bell,
   ClipboardList,
   Compass,
   House,
@@ -116,6 +117,7 @@ const ui = {
     paymentMethod: "طريقة الدفع",
     cashOnDelivery: "الدفع عند التسليم",
     refresh: "تحديث",
+    notifications: "الإشعارات",
     loading: "جار التحميل...",
     empty: "لا توجد بيانات بعد.",
     save: "حفظ",
@@ -262,6 +264,7 @@ const ui = {
     paymentMethod: "Mode de paiement",
     cashOnDelivery: "Paiement à la livraison",
     refresh: "Actualiser",
+    notifications: "Notifications",
     loading: "Chargement...",
     empty: "Aucune donnée pour le moment.",
     save: "Enregistrer",
@@ -408,6 +411,7 @@ const ui = {
     paymentMethod: "Payment method",
     cashOnDelivery: "Cash on delivery",
     refresh: "Refresh",
+    notifications: "Notifications",
     loading: "Loading...",
     empty: "No data yet.",
     save: "Save",
@@ -559,8 +563,47 @@ const ORDER_STATUS_OPTIONS = [
 
 const LOW_STOCK_THRESHOLD = 5;
 const GALLERY_SLOTS = 4;
+const PRODUCT_NOTIFICATIONS_KEY = "fakhara-admin-product-notifications";
+const MAX_PRODUCT_NOTIFICATIONS = 99;
 
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/avif";
+
+function readProductNotifications() {
+  if (typeof window === "undefined") {
+    return [];
+  }
+
+  try {
+    const stored = JSON.parse(
+      window.localStorage.getItem(PRODUCT_NOTIFICATIONS_KEY) || "[]"
+    );
+
+    if (!Array.isArray(stored)) {
+      return [];
+    }
+
+    return stored
+      .filter((item) => item && typeof item.productId === "string")
+      .slice(0, MAX_PRODUCT_NOTIFICATIONS);
+  } catch {
+    return [];
+  }
+}
+
+function writeProductNotifications(notifications) {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  try {
+    window.localStorage.setItem(
+      PRODUCT_NOTIFICATIONS_KEY,
+      JSON.stringify(notifications)
+    );
+  } catch {
+    // Notifications are a convenience; the dashboard keeps working without storage.
+  }
+}
 
 function createProductId() {
   const random =
@@ -671,6 +714,9 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState(
     () => tabFromPath(location.pathname) || "overview"
   );
+  const [productNotifications, setProductNotifications] = useState(
+    readProductNotifications
+  );
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [stats, setStats] = useState(null);
@@ -709,6 +755,20 @@ export default function AdminDashboard() {
       setAdmin(admin);
       setAuthChecked(true);
     });
+  }, []);
+
+  useEffect(() => {
+    writeProductNotifications(productNotifications);
+  }, [productNotifications]);
+
+  useEffect(() => {
+    function handleStorage(event) {
+      if (event.key !== PRODUCT_NOTIFICATIONS_KEY) return;
+      setProductNotifications(readProductNotifications());
+    }
+
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
   useEffect(() => {
@@ -918,6 +978,19 @@ export default function AdminDashboard() {
     addToast({ type: "success", message: t.saved });
   }
 
+  function addProductNotification(product) {
+    setProductNotifications((current) =>
+      [
+        {
+          productId: product.productId,
+          name: product.name,
+          createdAt: new Date().toISOString(),
+        },
+        ...current.filter((item) => item.productId !== product.productId),
+      ].slice(0, MAX_PRODUCT_NOTIFICATIONS)
+    );
+  }
+
   async function openCustomerDetail(customer) {
     setCustomerDetail({ ...customer, orders: customer.orders || [] });
     setCustomerDetailLoading(true);
@@ -1011,6 +1084,7 @@ export default function AdminDashboard() {
       };
       if (productForm.isNew) {
         await createAdminProduct(payload);
+        addProductNotification(payload);
       } else {
         await updateAdminProduct(productForm.productId, payload);
       }
@@ -1247,6 +1321,8 @@ export default function AdminDashboard() {
     }
   }
 
+  const productNotificationCount = productNotifications.length;
+
   if (!authChecked || !admin) {
     return null;
   }
@@ -1265,6 +1341,22 @@ export default function AdminDashboard() {
           <button type="button" onClick={loadData} disabled={loading}>
             {loading ? t.loading : t.refresh}
           </button>
+          <span
+            className="admin-notification"
+            title={`${t.notifications}: ${productNotificationCount}`}
+            aria-label={`${t.notifications}: ${productNotificationCount}`}
+            role="status"
+            aria-live="polite"
+          >
+            <Bell size={18} strokeWidth={1.7} aria-hidden="true" />
+            {productNotificationCount > 0 && (
+              <span className="admin-notification-badge" aria-hidden="true">
+                {productNotificationCount > 99
+                  ? "99+"
+                  : productNotificationCount}
+              </span>
+            )}
+          </span>
           <button type="button" onClick={logout}>
             {t.logout}
           </button>

@@ -155,6 +155,33 @@
   line-height: 1.6;
 }
 
+.admin-featured-language-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.admin-featured-group-label {
+  color: var(--text-accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+}
+
+.admin-featured-group-hint {
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.admin-featured-item-field textarea {
+  min-height: 78px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
 .admin-featured-items-form .admin-modal-actions,
 .admin-discovery-form .admin-modal-actions {
   margin-top: 22px;

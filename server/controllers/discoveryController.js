@@ -40,6 +40,7 @@ export const updateAdminFeaturedItems = asyncHandler(async (request, response) =
   await Promise.all(
     savedItems.map((item) => {
       const title = item.title || {};
+      const description = item.description || {};
       const hasTitle = Boolean(title.ar || title.fr || title.en);
 
       return Product.updateOne(
@@ -47,6 +48,7 @@ export const updateAdminFeaturedItems = asyncHandler(async (request, response) =
         {
           $set: {
             ...(hasTitle ? { name: title, cardTitle: title } : {}),
+            description,
             ...(item.image ? { image: item.image } : {}),
             category: "featured",
             featured: true,

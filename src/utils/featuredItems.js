@@ -35,6 +35,7 @@ export function normalizeFeaturedItems(items) {
   const normalized = FEATURED_ITEM_IDS.map((id, index) => ({
     id,
     title: normalizeLocalized(items[index]?.title),
+    description: normalizeLocalized(items[index]?.description),
     image: typeof items[index]?.image === "string" ? items[index].image.trim() : "",
   }));
 
@@ -50,6 +51,10 @@ function buildLocalizedTitle(sectionName, product, index, language) {
     FEATURED_FALLBACK_NAMES[language]?.[index] ||
     ""
   );
+}
+
+function emptyLocalized() {
+  return { ar: "", fr: "", en: "" };
 }
 
 export function buildFeaturedItems(featuredSection, products) {
@@ -70,6 +75,7 @@ export function buildFeaturedItems(featuredSection, products) {
         fr: buildLocalizedTitle(section.productName, featuredProduct, 0, "fr"),
         en: buildLocalizedTitle(section.productName, featuredProduct, 0, "en"),
       },
+      description: emptyLocalized(),
     },
     ...otherProducts.map((product, index) => ({
       id: FEATURED_ITEM_IDS[index + 1],
@@ -79,6 +85,7 @@ export function buildFeaturedItems(featuredSection, products) {
         fr: buildLocalizedTitle(null, product, index + 1, "fr"),
         en: buildLocalizedTitle(null, product, index + 1, "en"),
       },
+      description: emptyLocalized(),
     })),
   ];
 
@@ -93,6 +100,7 @@ export function buildFeaturedItems(featuredSection, products) {
         fr: FEATURED_FALLBACK_NAMES.fr[index],
         en: FEATURED_FALLBACK_NAMES.en[index],
       },
+      description: emptyLocalized(),
     });
   }
 

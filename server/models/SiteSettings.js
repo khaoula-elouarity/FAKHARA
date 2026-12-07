@@ -25,6 +25,7 @@ const featuredItemSchema = new Schema(
   {
     id: { type: String, required: true, trim: true, maxlength: 120 },
     title: { type: localizedSchema, default: () => ({}) },
+    description: { type: localizedSchema, default: () => ({}) },
     image: { type: String, default: "", trim: true, maxlength: 500 },
   },
   { _id: false }

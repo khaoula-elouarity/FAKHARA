@@ -20,34 +20,42 @@ import "./AdminFeaturedSection.css";
 
 const labels = {
   ar: {
-    eyebrow: "الصفحة الرئيسية",
-    title: "قطعة تستحق الاكتشاف",
-    subtitle: "ثلاث قطع فقط: غيّر الصورة والعنوان لكل قطعة ثم اضغط حفظ.",
+    eyebrow: "واجهة المتجر",
+    title: "قطع تستحق الاكتشاف",
+    subtitle: "ثلاث قطع فقط: عدّل الصورة والعنوان والوصف لكل لغة ثم احفظ.",
     loading: "جارٍ تحميل القطع الثلاث...",
     item: "القطعة",
     image: "صورة القطعة",
     chooseImage: "اختيار صورة من الجهاز",
     changeImage: "تم تغيير الصورة.",
     removeImage: "إزالة الصورة",
-    noImage: "لا توجد صورة بعد.",
+    noImage: "لم تُضف صورة بعد.",
     titleLabel: "عنوان القطعة",
-    titleHint: "يظهر هذا العنوان في البطاقة وفي صفحة الاكتشاف.",
+    titleAr: "العنوان بالعربية",
+    titleFr: "العنوان بالفرنسية",
+    titleEn: "العنوان بالإنجليزية",
+    descriptionLabel: "وصف القطعة",
+    descriptionAr: "الوصف بالعربية",
+    descriptionFr: "الوصف بالفرنسية",
+    descriptionEn: "الوصف بالإنجليزية",
+    descriptionHint:
+      "يظهر الوصف المناسب حسب لغة موقع الزائر. يُحفظ النص كما تكتبه تماماً.",
     uploadError: "تعذر تحميل الصورة.",
     imageTooLarge: "حجم الصورة كبير جداً (الحد الأقصى 5 ميغابايت).",
     save: "حفظ القطع الثلاث",
     saving: "جارٍ الحفظ...",
     saved: "تم حفظ القطع الثلاث.",
-    saveError: "تعذر الحفظ. تحقق من الصور والعناوين وحاول مجدداً.",
+    saveError: "تعذر الحفظ. تحقق من الصور والعناوين ثم أعد المحاولة.",
     requiredTitle: "أدخل عنواناً لكل قطعة.",
     invalidImage: "أدخل رابط صورة صالحاً أو اختر صورة من جهازك.",
-    loadError: "تعذر تحميل القطع. حدّث الصفحة وحاول مجدداً.",
-    managePages: "إدارة صفحات الاكتشاف",
+    loadError: "تعذر تحميل القطع. حدّث الصفحة وأعد المحاولة.",
+    managePages: "تعديل صفحات الاكتشاف",
   },
   fr: {
     eyebrow: "PAGE D'ACCUEIL",
     title: "Pièces à découvrir",
     subtitle:
-      "Trois pièces seulement : modifiez l'image et le titre de chaque pièce, puis enregistrez.",
+      "Trois pièces seulement : modifiez l'image, le titre et la description de chaque langue, puis enregistrez.",
     loading: "Chargement des trois pièces...",
     item: "Pièce",
     image: "Image de la pièce",
@@ -56,7 +64,15 @@ const labels = {
     removeImage: "Retirer l'image",
     noImage: "Aucune image pour le moment.",
     titleLabel: "Titre de la pièce",
-    titleHint: "Ce titre s'affiche sur la carte et dans la page de découverte.",
+    titleAr: "Titre en arabe",
+    titleFr: "Titre en français",
+    titleEn: "Titre en anglais",
+    descriptionLabel: "Description de la pièce",
+    descriptionAr: "Description en arabe",
+    descriptionFr: "Description en français",
+    descriptionEn: "Description en anglais",
+    descriptionHint:
+      "La description affichée suit la langue du site. Le texte est enregistré exactement comme saisi.",
     uploadError: "Impossible de téléverser l'image.",
     imageTooLarge: "Image trop volumineuse (5 Mo maximum).",
     save: "Enregistrer les trois pièces",
@@ -71,7 +87,8 @@ const labels = {
   en: {
     eyebrow: "HOMEPAGE",
     title: "Pieces worth discovering",
-    subtitle: "Only three pieces: change each image and title, then save.",
+    subtitle:
+      "Only three pieces: change each image, title, and language description, then save.",
     loading: "Loading the three pieces...",
     item: "Piece",
     image: "Piece image",
@@ -80,7 +97,15 @@ const labels = {
     removeImage: "Remove image",
     noImage: "No image yet.",
     titleLabel: "Piece title",
-    titleHint: "This title appears on the card and on the discovery page.",
+    titleAr: "Arabic title",
+    titleFr: "French title",
+    titleEn: "English title",
+    descriptionLabel: "Piece description",
+    descriptionAr: "Arabic description",
+    descriptionFr: "French description",
+    descriptionEn: "English description",
+    descriptionHint:
+      "The description shown follows the website language. Text is saved exactly as entered.",
     uploadError: "Could not upload the image.",
     imageTooLarge: "Image is too large (5 MB maximum).",
     save: "Save the three pieces",
@@ -98,12 +123,17 @@ function getLoadError(language) {
   return labels[language]?.loadError || labels.en.loadError;
 }
 
-function updateTitle(title, value) {
+function updateLocalizedField(value, language, nextValue) {
   return {
-    ar: value,
-    fr: title?.fr || value,
-    en: title?.en || value,
+    ar: value?.ar || "",
+    fr: value?.fr || "",
+    en: value?.en || "",
+    [language]: nextValue,
   };
+}
+
+function hasLocalizedText(value) {
+  return Boolean(value?.ar || value?.fr || value?.en);
 }
 
 export default function AdminFeaturedSection() {
@@ -142,7 +172,14 @@ export default function AdminFeaturedSection() {
 
             return {
               ...item,
-              title: product.name || item.title,
+              title:
+                product.name && hasLocalizedText(product.name)
+                  ? product.name
+                  : item.title,
+              description:
+                product.description && hasLocalizedText(product.description)
+                  ? product.description
+                  : item.description,
               image: product.image || item.image,
             };
           }
@@ -263,7 +300,7 @@ export default function AdminFeaturedSection() {
         <form className="admin-featured-items-form" onSubmit={handleSubmit}>
           <div className="admin-featured-items-grid">
             {FEATURED_ITEM_IDS.map((id, index) => {
-              const item = items[index] || { title: {}, image: "" };
+              const item = items[index] || { title: {}, description: {}, image: "" };
 
               return (
                 <article className="admin-featured-item-card" key={id}>
@@ -309,18 +346,117 @@ export default function AdminFeaturedSection() {
                     )}
                   </div>
 
-                  <label className="admin-featured-item-field">
-                    {t.titleLabel}
-                    <input
-                      value={item.title?.ar || ""}
-                      onChange={(event) =>
-                        updateItem(index, {
-                          title: updateTitle(item.title, event.target.value),
-                        })
-                      }
-                    />
-                    <small>{t.titleHint}</small>
-                  </label>
+                  <div className="admin-featured-language-group">
+                    <span className="admin-featured-group-label">{t.titleLabel}</span>
+                    <label className="admin-featured-item-field">
+                      {t.titleAr}
+                      <input
+                        dir="rtl"
+                        value={item.title?.ar || ""}
+                        onChange={(event) =>
+                          updateItem(index, {
+                            title: updateLocalizedField(
+                              item.title,
+                              "ar",
+                              event.target.value
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="admin-featured-item-field">
+                      {t.titleFr}
+                      <input
+                        dir="ltr"
+                        value={item.title?.fr || ""}
+                        onChange={(event) =>
+                          updateItem(index, {
+                            title: updateLocalizedField(
+                              item.title,
+                              "fr",
+                              event.target.value
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="admin-featured-item-field">
+                      {t.titleEn}
+                      <input
+                        dir="ltr"
+                        value={item.title?.en || ""}
+                        onChange={(event) =>
+                          updateItem(index, {
+                            title: updateLocalizedField(
+                              item.title,
+                              "en",
+                              event.target.value
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                  </div>
+
+                  <div className="admin-featured-language-group">
+                    <span className="admin-featured-group-label">
+                      {t.descriptionLabel}
+                    </span>
+                    <label className="admin-featured-item-field">
+                      {t.descriptionAr}
+                      <textarea
+                        dir="rtl"
+                        rows="3"
+                        value={item.description?.ar || ""}
+                        onChange={(event) =>
+                          updateItem(index, {
+                            description: updateLocalizedField(
+                              item.description,
+                              "ar",
+                              event.target.value
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="admin-featured-item-field">
+                      {t.descriptionFr}
+                      <textarea
+                        dir="ltr"
+                        rows="3"
+                        value={item.description?.fr || ""}
+                        onChange={(event) =>
+                          updateItem(index, {
+                            description: updateLocalizedField(
+                              item.description,
+                              "fr",
+                              event.target.value
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="admin-featured-item-field">
+                      {t.descriptionEn}
+                      <textarea
+                        dir="ltr"
+                        rows="3"
+                        value={item.description?.en || ""}
+                        onChange={(event) =>
+                          updateItem(index, {
+                            description: updateLocalizedField(
+                              item.description,
+                              "en",
+                              event.target.value
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                    <small className="admin-featured-group-hint">
+                      {t.descriptionHint}
+                    </small>
+                  </div>
                 </article>
               );
             })}

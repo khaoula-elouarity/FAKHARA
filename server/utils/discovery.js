@@ -45,6 +45,10 @@ export function normalizeFeaturedItems(value) {
     return {
       id,
       title,
+      description: readLocalized(
+        source.description,
+        `featuredItemDescription${index + 1}`
+      ),
       image: readSafeUrl(source.image, "featuredImage"),
     };
   });
@@ -61,6 +65,7 @@ export function serializeFeaturedItems(items) {
     return {
       id,
       title: localizedOrEmpty(item?.title),
+      description: localizedOrEmpty(item?.description),
       image: typeof item?.image === "string" ? item.image.trim() : "",
     };
   });
