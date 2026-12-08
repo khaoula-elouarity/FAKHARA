@@ -171,6 +171,10 @@ export function fetchAdminStats() {
   return request("/api/admin/stats");
 }
 
+export function fetchAdminNotificationCounts() {
+  return request("/api/admin/notifications");
+}
+
 async function uploadAdminImageTo(path, file) {
   if (!file) {
     throw new ApiRequestError("image_required");
@@ -276,6 +280,15 @@ export function updateAdminOrderStatus(orderId, status) {
     {
       method: "PATCH",
       body: { status },
+    }
+  );
+}
+
+export function reviewAdminOrder(orderId) {
+  return request(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/reviewed`,
+    {
+      method: "PATCH",
     }
   );
 }

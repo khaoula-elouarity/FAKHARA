@@ -86,12 +86,33 @@ transition: color .3s;
 }
 
 .footer-column a:hover {
-color: #d9b879;
+  color: #d9b879;
+}
+
+.footer-contact-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.footer-contact-label {
+  color: #aab9ae;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.footer-contact-item a {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  text-align: start;
 }
 
 .footer-placeholder {
-color: #aab9ae;
-margin-top: -12px;
+  color: #aab9ae;
+  margin-top: -12px;
 }
 
 .footer-bottom {

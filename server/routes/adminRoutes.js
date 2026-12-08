@@ -37,9 +37,11 @@ import {
   getOrder,
   listCustomers,
   listOrders,
+  reviewOrder,
   updateOrderStatus,
 } from "../controllers/orderController.js";
 import { getDashboardStats } from "../controllers/adminController.js";
+import { getAdminNotificationCounts } from "../controllers/notificationController.js";
 import {
   getAdminSettings,
   updateAdminHomepage,
@@ -103,6 +105,11 @@ router.put("/discovery-pages", updateAdminDiscoveryPages);
 router.post("/admins", authorize("superadmin"), createAdmin);
 
 router.get("/stats", requirePermission("orders:read"), getDashboardStats);
+router.get(
+  "/notifications",
+  requireAnyPermission("orders:read", "contacts:read"),
+  getAdminNotificationCounts
+);
 
 // Shared image upload for products and categories. Files are validated,
 // renamed and stored under server/data/uploads (never inside the client).
@@ -149,6 +156,11 @@ router.delete(
 
 router.get("/orders", requirePermission("orders:read"), listOrders);
 router.get("/orders/:orderId", requirePermission("orders:read"), getOrder);
+router.patch(
+  "/orders/:orderId/reviewed",
+  requirePermission("orders:read"),
+  reviewOrder
+);
 router.patch(
   "/orders/:orderId/status",
   requirePermission("orders:write"),

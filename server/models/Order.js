@@ -108,6 +108,8 @@ const orderSchema = new Schema(
       default: "pending",
       index: true,
     },
+    reviewedAt: { type: Date, default: null, index: true },
+    reviewedBy: { type: Schema.Types.ObjectId, ref: "Admin", default: null },
     user: { type: Schema.Types.ObjectId, ref: "User", default: null },
     statusHistory: { type: [statusHistorySchema], default: [] },
   },
@@ -124,6 +126,7 @@ const orderSchema = new Schema(
 
 orderSchema.index({ createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
+orderSchema.index({ status: 1, reviewedAt: 1 });
 orderSchema.index({ "customer.email": 1, createdAt: -1 });
 
 export default mongoose.model("Order", orderSchema);

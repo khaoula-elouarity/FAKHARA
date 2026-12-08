@@ -13,7 +13,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Bell,
   ClipboardList,
   Compass,
   House,
@@ -45,9 +44,11 @@ import {
   fetchAdminContacts,
   fetchAdminCustomer,
   fetchAdminCustomers,
+  fetchAdminNotificationCounts,
   fetchAdminOrders,
   fetchAdminProducts,
   fetchAdminStats,
+  reviewAdminOrder,
   updateAdminCategory,
   updateAdminContactStatus,
   updateAdminOrderStatus,
@@ -118,6 +119,12 @@ const ui = {
     cashOnDelivery: "الدفع عند التسليم",
     refresh: "تحديث",
     notifications: "الإشعارات",
+    notificationHint: "رسائل جديدة وطلبات لم تتم مراجعتها",
+    notificationMessagesHint: "رسائل عملاء غير مقروءة",
+    notificationOrdersHint: "طلبات جديدة لم تتم مراجعتها",
+    noNotifications: "لا توجد إشعارات جديدة.",
+    markReviewed: "تحديد كمُراجَع",
+    reviewed: "تمت المراجعة",
     loading: "جار التحميل...",
     empty: "لا توجد بيانات بعد.",
     save: "حفظ",
@@ -265,6 +272,12 @@ const ui = {
     cashOnDelivery: "Paiement à la livraison",
     refresh: "Actualiser",
     notifications: "Notifications",
+    notificationHint: "Nouveaux messages et commandes à examiner",
+    notificationMessagesHint: "Messages clients non lus",
+    notificationOrdersHint: "Nouvelles commandes à examiner",
+    noNotifications: "Aucune nouvelle notification.",
+    markReviewed: "Marquer comme examinée",
+    reviewed: "Examinée",
     loading: "Chargement...",
     empty: "Aucune donnée pour le moment.",
     save: "Enregistrer",
@@ -412,6 +425,12 @@ const ui = {
     cashOnDelivery: "Cash on delivery",
     refresh: "Refresh",
     notifications: "Notifications",
+    notificationHint: "New messages and orders awaiting review",
+    notificationMessagesHint: "Unread customer messages",
+    notificationOrdersHint: "New orders awaiting review",
+    noNotifications: "No new notifications.",
+    markReviewed: "Mark reviewed",
+    reviewed: "Reviewed",
     loading: "Loading...",
     empty: "No data yet.",
     save: "Save",
@@ -563,47 +582,9 @@ const ORDER_STATUS_OPTIONS = [
 
 const LOW_STOCK_THRESHOLD = 5;
 const GALLERY_SLOTS = 4;
-const PRODUCT_NOTIFICATIONS_KEY = "fakhara-admin-product-notifications";
-const MAX_PRODUCT_NOTIFICATIONS = 99;
+const NOTIFICATION_POLL_MS = 15000;
 
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,image/avif";
-
-function readProductNotifications() {
-  if (typeof window === "undefined") {
-    return [];
-  }
-
-  try {
-    const stored = JSON.parse(
-      window.localStorage.getItem(PRODUCT_NOTIFICATIONS_KEY) || "[]"
-    );
-
-    if (!Array.isArray(stored)) {
-      return [];
-    }
-
-    return stored
-      .filter((item) => item && typeof item.productId === "string")
-      .slice(0, MAX_PRODUCT_NOTIFICATIONS);
-  } catch {
-    return [];
-  }
-}
-
-function writeProductNotifications(notifications) {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  try {
-    window.localStorage.setItem(
-      PRODUCT_NOTIFICATIONS_KEY,
-      JSON.stringify(notifications)
-    );
-  } catch {
-    // Notifications are a convenience; the dashboard keeps working without storage.
-  }
-}
 
 function createProductId() {
   const random =
@@ -714,9 +695,13 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState(
     () => tabFromPath(location.pathname) || "overview"
   );
-  const [productNotifications, setProductNotifications] = useState(
-    readProductNotifications
-  );
+  const [notificationCounts, setNotificationCounts] = useState({
+    messages: 0,
+    orders: 0,
+    total: 0,
+  });
+  const [notificationPanelOpen, setNotificationPanelOpen] = useState(false);
+  const notificationRef = useRef(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [stats, setStats] = useState(null);
@@ -758,20 +743,6 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    writeProductNotifications(productNotifications);
-  }, [productNotifications]);
-
-  useEffect(() => {
-    function handleStorage(event) {
-      if (event.key !== PRODUCT_NOTIFICATIONS_KEY) return;
-      setProductNotifications(readProductNotifications());
-    }
-
-    window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
-  }, []);
-
-  useEffect(() => {
     if (!authChecked || admin) return;
 
     navigate("/account/login", {
@@ -803,6 +774,83 @@ export default function AdminDashboard() {
     [can]
   );
 
+  const canReadOrders = can("orders:read");
+  const canReadContacts = can("contacts:read");
+  const canSeeNotifications = canReadOrders || canReadContacts;
+
+  const refreshNotificationCounts = useCallback(async () => {
+    if (!canReadOrders && !canReadContacts) {
+      return;
+    }
+
+    try {
+      const payload = await fetchAdminNotificationCounts();
+      const counts = payload?.counts || {};
+      const messages = Number(counts.messages) || 0;
+      const orders = Number(counts.orders) || 0;
+
+      setNotificationCounts({
+        messages,
+        orders,
+        total: messages + orders,
+      });
+    } catch {
+      // Counts are refreshed again by the polling loop or when the panel opens.
+    }
+  }, [canReadContacts, canReadOrders]);
+
+  useEffect(() => {
+    if (!admin || !canSeeNotifications) {
+      return undefined;
+    }
+
+    refreshNotificationCounts();
+    const interval = window.setInterval(
+      refreshNotificationCounts,
+      NOTIFICATION_POLL_MS
+    );
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        refreshNotificationCounts();
+      }
+    };
+
+    window.addEventListener("focus", refreshNotificationCounts);
+    document.addEventListener("visibilitychange", handleVisibility);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshNotificationCounts);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [admin, canSeeNotifications, refreshNotificationCounts]);
+
+  useEffect(() => {
+    if (!notificationPanelOpen) {
+      return undefined;
+    }
+
+    function handlePointerDown(event) {
+      if (!notificationRef.current?.contains(event.target)) {
+        setNotificationPanelOpen(false);
+      }
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setNotificationPanelOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [notificationPanelOpen]);
+
   // The URL is the source of truth for the current section, so every section
   // can be bookmarked, refreshed and shared (/admin/products, /admin/orders…).
   useEffect(() => {
@@ -825,6 +873,7 @@ export default function AdminDashboard() {
   }, [admin, activeTab, allowedTabs, navigate]);
 
   function openTab(tab) {
+    setNotificationPanelOpen(false);
     setActiveTab(tab);
     navigate(routeForTab(tab));
   }
@@ -882,6 +931,7 @@ export default function AdminDashboard() {
 
       await Promise.all(jobs);
       await Promise.all([reload(), reloadSettings()]);
+      await refreshNotificationCounts();
     } catch (error) {
       if (error.status === 401) {
         setAdmin(null);
@@ -892,7 +942,7 @@ export default function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [can, navigate, reload, reloadSettings]);
+  }, [can, navigate, refreshNotificationCounts, reload, reloadSettings]);
 
   // 2) Régénérer les données quand un admin est connecté.
   useEffect(() => {
@@ -976,19 +1026,6 @@ export default function AdminDashboard() {
 
   function showSaved() {
     addToast({ type: "success", message: t.saved });
-  }
-
-  function addProductNotification(product) {
-    setProductNotifications((current) =>
-      [
-        {
-          productId: product.productId,
-          name: product.name,
-          createdAt: new Date().toISOString(),
-        },
-        ...current.filter((item) => item.productId !== product.productId),
-      ].slice(0, MAX_PRODUCT_NOTIFICATIONS)
-    );
   }
 
   async function openCustomerDetail(customer) {
@@ -1084,7 +1121,6 @@ export default function AdminDashboard() {
       };
       if (productForm.isNew) {
         await createAdminProduct(payload);
-        addProductNotification(payload);
       } else {
         await updateAdminProduct(productForm.productId, payload);
       }
@@ -1299,10 +1335,28 @@ export default function AdminDashboard() {
 
   async function changeOrderStatus(order, status) {
     try {
-      await updateAdminOrderStatus(order.id, status);
+      const payload = await updateAdminOrderStatus(order.id, status);
       setOrders((current) =>
-        current.map((item) => (item.id === order.id ? { ...item, status } : item))
+        current.map((item) =>
+          item.id === order.id ? { ...item, ...payload.order, status } : item
+        )
       );
+      await refreshNotificationCounts();
+      showSaved();
+    } catch {
+      addToast({ type: "error", message: t.saveError });
+    }
+  }
+
+  async function markOrderReviewed(order) {
+    try {
+      const payload = await reviewAdminOrder(order.id);
+      setOrders((current) =>
+        current.map((item) =>
+          item.id === order.id ? { ...item, ...payload.order } : item
+        )
+      );
+      await refreshNotificationCounts();
       showSaved();
     } catch {
       addToast({ type: "error", message: t.saveError });
@@ -1315,13 +1369,19 @@ export default function AdminDashboard() {
       setMessages((current) =>
         current.map((item) => (item.id === message.id ? { ...item, status } : item))
       );
+      await refreshNotificationCounts();
       showSaved();
     } catch {
       addToast({ type: "error", message: t.saveError });
     }
   }
 
-  const productNotificationCount = productNotifications.length;
+  const totalNotificationCount = notificationCounts.total;
+
+  function toggleNotificationPanel() {
+    setNotificationPanelOpen((current) => !current);
+    void refreshNotificationCounts();
+  }
 
   if (!authChecked || !admin) {
     return null;
@@ -1341,22 +1401,120 @@ export default function AdminDashboard() {
           <button type="button" onClick={loadData} disabled={loading}>
             {loading ? t.loading : t.refresh}
           </button>
-          <span
-            className="admin-notification"
-            title={`${t.notifications}: ${productNotificationCount}`}
-            aria-label={`${t.notifications}: ${productNotificationCount}`}
-            role="status"
-            aria-live="polite"
-          >
-            <Bell size={18} strokeWidth={1.7} aria-hidden="true" />
-            {productNotificationCount > 0 && (
-              <span className="admin-notification-badge" aria-hidden="true">
-                {productNotificationCount > 99
-                  ? "99+"
-                  : productNotificationCount}
-              </span>
-            )}
-          </span>
+          {canSeeNotifications && (
+            <div className="admin-notification-wrap" ref={notificationRef}>
+              <button
+                type="button"
+                className={`admin-notification ${notificationPanelOpen ? "is-open" : ""}`}
+                title={`${t.notifications}: ${totalNotificationCount}`}
+                aria-label={`${t.notifications}: ${totalNotificationCount}`}
+                aria-haspopup="dialog"
+                aria-expanded={notificationPanelOpen}
+                onClick={toggleNotificationPanel}
+              >
+                <svg
+                  className="admin-notification-icon"
+                  viewBox="0 0 24 24"
+                  width="19"
+                  height="19"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                <span className="admin-notification-badge-slot" aria-live="polite">
+                  {totalNotificationCount > 0 && (
+                    <span className="admin-notification-badge">
+                      {totalNotificationCount > 99
+                        ? "99+"
+                        : totalNotificationCount}
+                    </span>
+                  )}
+                </span>
+              </button>
+              {notificationPanelOpen && (
+                <div
+                  className="admin-notification-panel"
+                  role="dialog"
+                  aria-label={t.notifications}
+                >
+                  <div className="admin-notification-panel-heading">
+                    <div>
+                      <span>{t.notifications}</span>
+                      <p>{t.notificationHint}</p>
+                    </div>
+                    <strong>{totalNotificationCount}</strong>
+                  </div>
+
+                  {canReadContacts && (
+                    <button
+                      type="button"
+                      className="admin-notification-item"
+                      onClick={() => openTab("messages")}
+                    >
+                      <span className="admin-notification-item-icon">
+                        <MessageSquare
+                          size={17}
+                          strokeWidth={1.7}
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <span className="admin-notification-item-copy">
+                        <strong>{t.messages}</strong>
+                        <small>{t.notificationMessagesHint}</small>
+                      </span>
+                      <span
+                        className={`admin-notification-count ${
+                          notificationCounts.messages > 0 ? "is-active" : ""
+                        }`}
+                      >
+                        {notificationCounts.messages}
+                      </span>
+                    </button>
+                  )}
+
+                  {canReadOrders && (
+                    <button
+                      type="button"
+                      className="admin-notification-item"
+                      onClick={() => openTab("orders")}
+                    >
+                      <span className="admin-notification-item-icon">
+                        <ClipboardList
+                          size={17}
+                          strokeWidth={1.7}
+                          aria-hidden="true"
+                        />
+                      </span>
+                      <span className="admin-notification-item-copy">
+                        <strong>{t.orders}</strong>
+                        <small>{t.notificationOrdersHint}</small>
+                      </span>
+                      <span
+                        className={`admin-notification-count ${
+                          notificationCounts.orders > 0 ? "is-active" : ""
+                        }`}
+                      >
+                        {notificationCounts.orders}
+                      </span>
+                    </button>
+                  )}
+
+                  {totalNotificationCount === 0 && (
+                    <p className="admin-notification-empty">
+                      {t.noNotifications}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           <button type="button" onClick={logout}>
             {t.logout}
           </button>
@@ -1709,6 +1867,15 @@ export default function AdminDashboard() {
                     <small className="admin-order-status-hint">
                       {t.deliveryConfirmation}
                     </small>
+                    {order.status === "pending" && !order.reviewedAt && (
+                      <button
+                        type="button"
+                        className="is-secondary"
+                        onClick={() => markOrderReviewed(order)}
+                      >
+                        {t.markReviewed}
+                      </button>
+                    )}
                     {canWrite("orders") && (
                       <button
                         type="button"

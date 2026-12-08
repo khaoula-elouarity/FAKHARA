@@ -358,6 +358,35 @@ export const getOrder = asyncHandler(async (request, response) => {
   });
 });
 
+function markOrderReviewed(order, adminId) {
+  if (order.reviewedAt) {
+    return;
+  }
+
+  order.reviewedAt = new Date();
+  order.reviewedBy = adminId || null;
+}
+
+export const reviewOrder = asyncHandler(async (request, response) => {
+  const order = await Order.findById(request.params.orderId);
+
+  if (!order) {
+    throw ApiError.notFound("order_not_found");
+  }
+
+  const wasReviewed = Boolean(order.reviewedAt);
+  markOrderReviewed(order, request.admin?._id);
+
+  if (!wasReviewed) {
+    await order.save();
+  }
+
+  response.json({
+    success: true,
+    order: order.toJSON(),
+  });
+});
+
 export const updateOrderStatus = asyncHandler(async (request, response) => {
   const status = readString(request.body?.status, "status", {
     max: 30,
@@ -396,6 +425,7 @@ export const updateOrderStatus = asyncHandler(async (request, response) => {
     source: "admin",
     actor: request.admin?._id || null,
   });
+  markOrderReviewed(order, request.admin?._id);
   await order.save();
 
   response.json({

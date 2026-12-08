@@ -102,12 +102,30 @@ return (
       ))}
     </div>
 
-    <div className="footer-column">
+    <div className="footer-column footer-contact-column">
       <h3>{content.contact}</h3>
-      <p>{content.email}</p>
-      <span className="footer-placeholder">Email will be added later</span>
-      <p>{content.phone}</p>
-      <span className="footer-placeholder">Phone will be added later</span>
+      <div className="footer-contact-item">
+        <span className="footer-contact-label">{content.email}</span>
+        <a href="mailto:khaoulaelouarity@gmail.com" dir="ltr">
+          khaoulaelouarity@gmail.com
+        </a>
+      </div>
+      <div className="footer-contact-item">
+        <span className="footer-contact-label">{content.phone}</span>
+        <a href="tel:+212649613615" dir="ltr">0649613615</a>
+      </div>
+      <div className="footer-contact-item">
+        <span className="footer-contact-label">WhatsApp</span>
+        <a
+          href="https://wa.me/212649613615"
+          target="_blank"
+          rel="noreferrer"
+          aria-label="WhatsApp +212649613615"
+          dir="ltr"
+        >
+          +212649613615
+        </a>
+      </div>
     </div>
   </div>
 
