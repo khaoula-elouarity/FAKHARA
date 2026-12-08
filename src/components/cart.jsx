@@ -7,6 +7,8 @@ import { localizedContent } from "../utils/localizedContent.js";
 import {
   cartLineKey,
   getFeedback,
+  readStoredCart,
+  writeStoredCart,
 } from "../utils/storeFeedback.js";
 import "./cart.css";
 
@@ -21,13 +23,7 @@ export default function Cart() {
   const [pulseId, setPulseId] = useState(null);
   const [removingIds, setRemovingIds] = useState([]);
 
-  const [cart, setCart] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("fakhara-cart") || "[]");
-    } catch {
-      return [];
-    }
-  });
+  const [cart, setCart] = useState(readStoredCart);
 
   const text = {
     ar: {
@@ -80,8 +76,12 @@ export default function Cart() {
   const t = text[language] || text.en;
 
   useEffect(() => {
-    localStorage.setItem("fakhara-cart", JSON.stringify(cart));
-  }, [cart]);
+    try {
+      writeStoredCart(cart);
+    } catch {
+      addToast({ type: "error", message: feedback.cartError });
+    }
+  }, [addToast, cart, feedback.cartError]);
 
   useEffect(() => {
     return () => {

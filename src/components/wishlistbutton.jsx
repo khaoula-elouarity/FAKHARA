@@ -27,7 +27,7 @@ export default function WishlistButton({ productId }) {
           : feedback.wishlistRemoved,
       });
     } catch {
-      addToast({ type: "error", message: feedback.cartError });
+      addToast({ type: "error", message: feedback.wishlistError });
     }
   };
 

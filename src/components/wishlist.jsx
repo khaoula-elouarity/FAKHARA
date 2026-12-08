@@ -57,7 +57,7 @@ export default function Wishlist() {
       await toggleFavorite(id);
       addToast({ type: "success", message: feedback.wishlistRemoved });
     } catch {
-      addToast({ type: "error", message: feedback.cartError });
+      addToast({ type: "error", message: feedback.wishlistError });
     }
   }
 

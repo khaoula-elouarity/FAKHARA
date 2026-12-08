@@ -5,7 +5,10 @@ import { createCustomerSession } from "../customerSession.js";
 import ApiError from "../utils/ApiError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 
-const customerSession = createCustomerSession({ dataDir: env.dataDir });
+const customerSession = createCustomerSession({
+  dataDir: env.dataDir,
+  fallbackSecret: env.jwtSecret,
+});
 
 async function readFavorites(customerId) {
   if (!customerId) {
